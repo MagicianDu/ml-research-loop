@@ -157,6 +157,7 @@ from lib.research_memory import (
 from lib import mcp_service
 from lib import tournament_driver
 from lib import tournament_search
+from scripts import program_evolution_cli
 from lib.runtime import resolve_python_executable
 from lib.task_protocol import WORKSPACE_ROOT
 from ml_intern.autoresearch_manager import AutoResearchManager
@@ -166,6 +167,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Build the ml-loop argument parser."""
     parser = argparse.ArgumentParser(prog="ml-loop")
     subcommands = parser.add_subparsers(dest="command", required=True)
+    program_evolution_cli.add_commands(subcommands)
 
     run = subcommands.add_parser("run", help="Run an autoresearch task config")
     run.add_argument("--task-config", required=True)
@@ -5663,6 +5665,8 @@ def _site_packages_paths(project_root: Path) -> list[Path]:
 def main(argv: list[str] | None = None) -> int:
     """Run the CLI."""
     args = build_parser().parse_args(argv)
+    if args.command == "evolve":
+        return program_evolution_cli.run_command(args)
     manager = AutoResearchManager()
 
     if args.command == "run":

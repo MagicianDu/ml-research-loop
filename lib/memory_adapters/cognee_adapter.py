@@ -109,7 +109,7 @@ def _env_int(name: str) -> int | None:
 async def _await_with_timeout(awaitable: Any, *, timeout: float, operation: str) -> Any:
     try:
         return await asyncio.wait_for(awaitable, timeout=timeout)
-    except TimeoutError:
+    except (asyncio.TimeoutError, TimeoutError):
         raise TimeoutError(f"cognee {operation} timed out after {timeout:g}s") from None
 
 

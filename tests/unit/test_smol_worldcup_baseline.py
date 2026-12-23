@@ -997,7 +997,10 @@ def test_model_eval_records_openai_compatible_rubric_judge() -> None:
     assert payload["predictions"][0]["grading_method"] == "openai_compatible_rubric_judge"
 
 
-def test_deepseek_cost_estimate_includes_rubric_judge_usage() -> None:
+def test_deepseek_cost_estimate_includes_rubric_judge_usage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "unused-by-fake-client")
     client = _FakeChatClient({
         "S1-I5-999": json.dumps({"answer": "Opportunity cost is what you give up."}),
     })
@@ -1230,8 +1233,9 @@ def test_model_eval_filters_to_requested_row_ids_for_paired_repeat() -> None:
 
 
 def test_model_eval_writes_response_cache_metadata_and_replays_cached_predictions(
-    tmp_path: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "unused-by-fake-client")
     first_client = _FakeChatClient({"S1-I1-004": '{"answer": "Bob"}'})
     first = write_smol_worldcup_model_eval(
         tmp_path / "first",
@@ -1296,7 +1300,10 @@ def test_standalone_model_eval_script_accepts_cached_response_replay_args() -> N
     assert args.require_cached_responses is True
 
 
-def test_model_eval_require_cached_responses_fails_on_cache_miss(tmp_path: Path) -> None:
+def test_model_eval_require_cached_responses_fails_on_cache_miss(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "unused-by-fake-client")
     cache_path = tmp_path / "prediction.jsonl"
     cache_path.write_text(
         json.dumps({

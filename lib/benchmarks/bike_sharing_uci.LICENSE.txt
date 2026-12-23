@@ -1,0 +1,13 @@
+数据集署名
+
+Hadi Fanaee-T (2013). Bike Sharing. UCI Machine Learning Repository.
+DOI 10.24432/C5W894
+https://doi.org/10.24432/C5W894
+
+本仓库不附带原始数据。请从 UCI 获取未修改的 bike_sharing_uci.zip。
+数据按 Creative Commons Attribution 4.0 International (CC BY 4.0) 许可提供。预测时对缺失
+的历史输入进行的处理见 bike_demand.py。
+https://creativecommons.org/licenses/by/4.0/
+
+来源 https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset
+SHA-256 b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401

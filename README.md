@@ -353,6 +353,22 @@ Codex/Claude。当前证据边界仍是 local benchmark readiness；
 `dev/canary/holdout` 一致性。单次本地收益只是诊断证据，不是官方成绩，
 也不是稳定产品结论。
 
+## 研究图、版本管理与程序进化
+
+[研究流程与模块入口](docs/research-loop.md) · [跨任务对照实验](docs/evidence/research-loop-20261223/README.md)
+
+研究图记录分叉、合流和回访。版本账本保留六类版本、预算和终评访问记录。跨期失败识别、修正树迁移和多候选复核以独立 Python 模块提供，供研究者按任务选用。
+
+### 可执行程序进化
+
+`ml-loop evolve` 与 MCP 工具 `program_evolution` 提供 AlphaEvolve 式的程序搜索。程序库保存每个版本的完整源码、开发集分数、父版本和参考版本。每代同时提出多个子程序，评测后既保留最佳版本，也保留结构不同的候选供后续选择。首个内置任务使用真实的共享单车记录做提前 24 小时的逐小时需求预测。运行前请按实验说明单独准备 UCI 数据，代码和发布包均不携带原始记录。[实验结果与复现方法](docs/evidence/program-evolution-bike-20261130/README.md)
+
+```bash
+ml-loop evolve start --runtime-root .demo_runs --run-id my-bike --generations 6 --width 3
+ml-loop evolve ask --runtime-root .demo_runs --run-id my-bike
+ml-loop evolve replay --archive docs/evidence/program-evolution-bike-20261130/archive.json
+```
+
 ## Core MCP Tools
 
 | Tool | Use |
@@ -395,6 +411,7 @@ Codex/Claude。当前证据边界仍是 local benchmark readiness；
 | `optuna_export` | Stage-dispatched MethodSearchStudy export tool (`stage`: sampler, storage, dashboard) |
 | `method_search` | Stage-dispatched Optuna-style ask/tell tool (`stage`: create_study, ask, tell) |
 | `tournament` | Stage-dispatched direction tournament search (`stage`: start, status, submit_directions, submit_proposal, step, report, driver_tick, driver_finish) — successive-halving over per-direction greedy chains with deterministic pruning, budgets, stop conditions, and an unattended-driver layer (wakeup budgets, Phase A baseline production, build-once stop notification) |
+| `program_evolution` | 通过 start、ask、tell、finish、report 维护程序种群、评测新代码并导出可重放记录。 |
 
 ## Typical Loop
 
