@@ -12,10 +12,14 @@ import hashlib
 import importlib.util
 import json
 import shutil
-import tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10
+    import tomli as tomllib
 
 
 DEFAULT_GRADIO_PLAN = Path(

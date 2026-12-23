@@ -41,3 +41,8 @@ data/
 
 # superpowers subagent-driven-development scratch (execution ledger, task briefs/reports)
 .superpowers/
+
+# 仅用于本地复算的原始数据和完整实验快照
+/lib/benchmarks/bike_sharing_uci.zip
+/docs/evidence/program-evolution-nyc311-*/
+/docs/evidence/program-evolution-m5-*/

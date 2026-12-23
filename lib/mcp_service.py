@@ -32,6 +32,7 @@ from lib.full_reproduction_harness import (
 from lib.memory_adapters import search_memory_adapters, sync_cards_to_adapters
 from lib import tournament_driver
 from lib import tournament_search
+from lib import program_evolution
 from lib.failure_driven_proposal import (
     build_gate_policy_composition,
     build_gate_policy_graph,
@@ -292,6 +293,7 @@ REQUIRED_TOOLS = [
     "cp_bench",
     "optimizer_gate",
     "tournament",
+    "program_evolution",
 ]
 TOOL_CONTRACT_DESCRIPTIONS = {
     "get_service_manifest": "Return the versioned MCP product and planner contract.",
@@ -386,6 +388,7 @@ TOOL_CONTRACT_DESCRIPTIONS = {
     "slice_patch": "Consolidated slice tool; dispatches by `stage`. Stages -- build_eval_matrix=Build a non-executing slice-level regression matrix from score breakdown artifacts.; build_optimizer_selection=Select an optimizer adapter from prior slice patch outcomes without executing experiments.; build_repair_context=Build a one-module and one-section repair context from a slice matrix and prompt module spec.; build_canary_failure_audit=Build a Smol WorldCup canary failure-slice audit from existing effectiveness, gate, and outcome artifacts.; evaluate_gate=Evaluate a dev-first slice gate without executing experiments.; evaluate_variance_gate=Evaluate paired-repeat slice variance before choosing optimizer targets without executing experiments.; generate_patch_candidates=Generate deterministic section-local patch candidates without executing experiments.; materialize_patch_candidate=Build a review-only materialization bundle for a section-local slice patch candidate.; record_patch_outcome=Record a slice patch outcome from candidate, materialization, and gate decision without executing experiments.",
     "cp_bench": "Consolidated cp_bench tool; dispatches by `stage`. Stages -- build_proposal_context=Write a CP-Bench proposal prompt context from local evaluator failure outcomes. This helps Codex/Claude generate bounded local candidate proposals without uploading to Hugging Face or claiming scores.; build_proposal_effectiveness_bundle=Build control/treatment/effectiveness artifacts from CP-Bench candidate round reports without claiming official scores.; run_candidate_round=Run a guarded CP-Bench candidate submission against a local baseline, compare local evaluator metrics, and write a proof bundle without uploading to Hugging Face or claiming scores.; run_local_baseline=Write a CP-Bench local baseline artifact bundle. In dry-run mode this validates submission format and parser output without invoking the external evaluator or claiming scores.; run_proposal_round=Write a guarded CP-Bench proposal-round artifact bundle with rollback evidence. This never uploads to Hugging Face or claims leaderboard scores.; write_client_candidate_submission=Write a non-reference-replay CP-Bench client candidate submission bundle. This never uploads to Hugging Face or claims leaderboard scores.; write_live_verification=Write CP-Bench live verification and target-contract artifacts. This checks public Hugging Face URLs, but never uploads results or claims leaderboard scores.; write_submission_gate=Write a manual CP-Bench submission gate bundle with checklist, manifest, and SHA256SUMS. This never uploads to Hugging Face or claims leaderboard scores.",
     "optimizer_gate": "Consolidated optimizer_gate tool; dispatches by `stage`. Stages -- build_canary_runner_bundle=Build a non-executing explicit canary runner bundle from scheduler handoff inputs.; build_execution_plan=Build a non-executing benchmark adapter execution plan for an optimizer/gate run.; build_execution_preflight=Build a non-executing execution preflight that enforces registration artifacts and hard gates.; build_human_promotion_approval=Record a human promotion review decision without executing promotion.; build_official_claim=Build the official claim artifact from a verified public result.; build_official_submission=Record an explicit optimizer/gate official submission boundary artifact.; build_promotion_review_queue=Build a non-executing human promotion review queue from scheduler handoff inputs.; build_run=Build a non-executing optimizer/gate run bundle from a repair context.; build_scheduler_handoff=Build a non-executing handoff from scheduler loop boundary output.; build_scheduler_plan=Build a non-executing runner-facing scheduler plan from outcome schedule, runtime readiness, and optimizer selection.; build_system_spec=Build a non-executing optimizer/gate system registry.; fetch_public_result=Fetch and parse an optimizer/gate public result from a URL.; run_canary_runner_bundle=Run an explicit canary runner from a replayable optimizer/gate bundle and build its result gate.; run_executable_loop=Run a bounded executable optimizer/gate loop from a canary result gate.; run_external_submission_action=Execute an explicit optimizer/gate external submission HTTP action after local promotion.; run_local_promotion_action=Record an explicit local promotion action after human approval.; run_local_promotion_rollback=Restore a local optimizer/gate profile registry from a rollback artifact.; run_scheduler_action=Run one explicit safe planning action from an optimizer/gate scheduler plan.; run_scheduler_loop=Run safe scheduler planning actions until refresh or manual review is required.; verify_public_result=Verify a public result before building an official claim artifact.",
+    "program_evolution": "程序进化：start 固定预算，ask 取得父程序与参考，tell 评测一代，finish 评测冻结冠军，report 导出程序库。",
     "tournament": (
         "Direction tournament search engine; dispatches by `stage`. Stages -- "
         "start=Create a successive-halving tournament run from a config, baseline "
@@ -3894,6 +3897,30 @@ def tool_definitions() -> list[dict[str, Any]]:
                 },
                 "required": ["stage"],
                 "additionalProperties": False,
+            },
+        },
+        {
+            "name": "program_evolution",
+            "description": TOOL_CONTRACT_DESCRIPTIONS["program_evolution"],
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "stage": {"type": "string", "enum": ["start", "ask", "tell", "finish", "report"]},
+                    "runtime_root": {"type": "string"},
+                    "run_id": {"type": "string"},
+                    "generations": {"type": "integer", "minimum": 1, "maximum": 40},
+                    "width": {"type": "integer", "minimum": 1, "maximum": 8},
+                    "seed": {"type": "integer", "minimum": 0},
+                    "seed_source": {"type": "string", "maxLength": 6000},
+                    "ticket": {"type": "string"},
+                    "proposer": {"type": "string"},
+                    "candidates": {"type": "array", "items": {
+                        "type": "object", "properties": {"slot": {"type": "integer"},
+                            "source": {"type": "string"}, "reason": {"type": "string"}},
+                        "required": ["slot", "source", "reason"], "additionalProperties": False,
+                    }},
+                },
+                "required": ["stage", "run_id"], "additionalProperties": False,
             },
         },
         {
@@ -11158,6 +11185,19 @@ def gate_policy_tool(payload: dict[str, Any]) -> dict[str, Any]:
             "valid_stages": ["build_input", "build_composition", "build_graph", "evaluate", "evaluate_graph"],
         })
 
+def program_evolution_tool(payload: dict[str, Any]) -> dict[str, Any]:
+    import sqlite3
+    root = _safe_runtime_root(payload)
+    run_id = _required_string(payload, "run_id")
+    stage = _required_string(payload, "stage")
+    extra = {k: payload[k] for k in ("width", "seed", "seed_source", "generations", "ticket", "proposer",
+                                      "candidates") if k in payload}
+    try:
+        return program_evolution.evolve(root, run_id, stage, **extra)
+    except (ValueError, OSError, sqlite3.Error) as exc:
+        raise MCPToolError({"status": "failed", "error": str(exc)}) from exc
+
+
 def tournament_tool(payload: dict[str, Any]) -> dict[str, Any]:
     """Direction tournament dispatcher; routes by `stage` to lib.tournament_search."""
     stage = payload.get("stage")
@@ -11585,6 +11625,7 @@ TOOL_HANDLERS: dict[str, ToolHandler] = {
     "cp_bench": cp_bench_tool,
     "optimizer_gate": optimizer_gate_tool,
     "tournament": tournament_tool,
+    "program_evolution": program_evolution_tool,
 }
 
 
