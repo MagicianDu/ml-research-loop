@@ -112,8 +112,7 @@ def test_distribution_includes_product_assets() -> None:
 
 
 def test_distribution_excludes_docs_tree() -> None:
-    # docs/ carries evidence archives and per-round eval scripts, not shipped
-    # product code — it stays in the git repo but out of the wheel/sdist.
+    # 工具清单依赖公开的评测目录，其他文档和证据不进入安装包。
     pyproject = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
     force_include = pyproject["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
@@ -121,6 +120,11 @@ def test_distribution_excludes_docs_tree() -> None:
 
     assert "docs" not in force_include
     assert "/docs" not in sdist_include
+    catalog = "docs/hf-evaluation/target-shortlist.json"
+    assert {k: v for k, v in force_include.items() if k.startswith("docs/")} == {catalog: catalog}
+    assert [k for k in sdist_include if k.startswith("/docs/")] == ["/" + catalog]
+    assert (PROJECT_ROOT / catalog).is_file()
+    assert "/lib/benchmarks/bike_sharing_uci.zip" in pyproject["tool"]["hatch"]["build"]["exclude"]
 
 
 def test_cp_bench_extra_includes_space_submission_client() -> None:
