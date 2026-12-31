@@ -24,6 +24,22 @@ the planner, Skills define workflow policy, MCP executes, Runtime Artifacts
 remain the factual audit source, and Research Memory provides provenance-backed
 historical context without replacing proof archives or release gates.
 
+## 业务人员入口：一句话，一张表，一张会长大的图
+
+说一个问题，给一张有过去结果的表。Claude 先陪你把问题问清楚，再查数据、提解法、选第一代模型，然后一代一代改父代的代码；选父代、淘汰和打分由程序来做。最后用没见过的数据验收，交付可以直接用的结果。整个过程是一张图，点任何一站都能看到为什么，也能从那里重来。不写代码。
+
+要由 Claude 主持，这台电脑需要装好并登录 Claude Code。发给它的只有你的话、列名、类别名称、汇总数字和误差分析，不发原始记录。不请 Claude 也能用现成的算法，全部在本机完成，但误差通常大一些。
+
+另有一项试用功能“由 Claude 主持研究”，默认不开：Claude 自己查数据、写办法、看成绩再改，程序只管打分和验收。打开以后，它查到的结果也会发给它，程序不会逐字核对里面有没有原始记录，数据不能外传就不要开。这项功能还没有用真的 Claude 跑过，准不准、花多少都没有实测。
+
+双击 `launch/start-mac.command`（Windows 用 `launch/start-windows.bat`），或运行：
+
+```bash
+python -m lib.graph_loop
+```
+
+[使用说明](docs/graph-loop-user-guide-cn.md) · [盲测结果与局限](docs/evidence/graph-loop-benchmark-cn.md) · [设计](docs/superpowers/specs/2026-12-25-graph-loop-design.md) · [“由 Claude 主持研究”的设计](docs/superpowers/specs/2026-12-30-model-led-research-design.md)
+
 ## Demo
 
 [![ML Research Loop launch demo](docs/marketing/assets/demo-thumbnail.png)](https://github.com/MagicianDu/ml-research-loop/releases/download/v0.1.0-preview/ml-research-loop-launch-demo-720p.mp4)

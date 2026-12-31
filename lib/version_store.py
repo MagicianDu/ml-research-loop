@@ -216,6 +216,11 @@ class Ledger:
         with self._db() as db:
             return _get(db, "versions", ref)
 
+    def listing(self):
+        """按登记顺序返回全部版本。只读，供上层还原整张图。"""
+        with self._db() as db:
+            return [(ref, json.loads(body)) for ref, body in db.execute("SELECT id,body FROM versions ORDER BY rowid")]
+
     def record(self, branch, expected, refs, state, reason):
         """登记离线快照。执行器必须使用 reserve 与 settle，不能通过此方法分配经费。"""
         with self._db(True) as db:

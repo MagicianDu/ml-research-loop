@@ -13,7 +13,8 @@ env:
 jobs:
   fast-gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 业务人员入口的测试会真的跑完整个演化，要十几分钟。
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
