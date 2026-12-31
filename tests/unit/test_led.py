@@ -601,7 +601,7 @@ def test_columns_keep_the_type_they_had_in_practice_everywhere():
     first = Judge(reread(busy()), number(), layers=3)
     led = Judge(reread(spoil(first, ["促销", "新活动"], "待定", 3)), number(), layers=3)
     kinds = led.dev.frame.drop(columns="日期").dtypes
-    assert led._all["促销"].dtype == object and kinds["促销"] == kinds["会员日"] == float and set(led.dev.frame["门店"]) == {"101", "102"}
+    assert led._all["促销"].dtype == object and kinds["促销"] == kinds["会员日"] == np.dtype(float) and set(led.dev.frame["门店"]) == {"101", "102"}
     recipe = make("linear", ["raw", "cal"])
     assert not led.settle([("control", recipe)], "x")["failed"]
     new = busy(151).query("日期 == '2024-05-30'").drop(columns=["销量", "实际气温", "卖断货"])  # 练习从 1 月 1 日起 150 天，这是下一天
