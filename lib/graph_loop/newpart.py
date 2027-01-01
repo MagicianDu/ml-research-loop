@@ -264,20 +264,27 @@ def _batches(job):
     history, rows, start = job["history"], job["rows"], 0
     data = pickle.dumps({k: v for k, v in job.items() if k not in ("history", "rows", "cuts")})
     blocks = [] if history is None else history._mgr.blocks
-    held = [[i for i, c in enumerate(b.mgr_locs) if history.columns[c] in job.get("blank", ())] for b in blocks]
+    held = _held(history, job)
     for upto, picks, *sure in job["cuts"]:
         now, piece, sure = rows.iloc[picks].reset_index(drop=True), None, sure[0] if sure else upto
         if history is not None and not start:
             # 第一次送一张表。后面还有没送的，就多送一行（重复第一行），这样它和“从一张更长的表里切出来”排得一样
-            piece = history.iloc[np.append(np.arange(upto), [0] * (0 < upto < len(history))).astype(int)].reset_index(drop=True)
+            # 行号直接换，不用 reset_index：pandas 3 以前它会另抄一份并把同类的列归拢，块就和后面几批的对不上了
+            piece = history.iloc[np.append(np.arange(upto), [0] * (0 < upto < len(history))).astype(int)]
+            piece.index = pd.RangeIndex(len(piece))
             if sure < upto:
                 piece = pickle.loads(pickle.dumps(piece))  # 另抄一份再改。用 copy 会把同类的列归拢到一起，排法就变了
-                for b, own in zip(piece._mgr.blocks, held):
+                for b, own in zip(piece._mgr.blocks, _held(piece, job), strict=True):
                     b.values = _hide(b.values, own, sure)
         elif history is not None:
             piece = [_hide(b.values[..., start:upto] if b.values.ndim > 1 else b.values.take(np.arange(start, upto)), own, sure - start) for b, own in zip(blocks, held)]
         yield data + pickle.dumps((start, piece, upto, sure, history is not None and upto == len(history), now)), len(now)
         start, data = sure, b""
+
+
+def _held(frame, job):
+    """每一块里，哪几列是结果还没公开、要遮住的。就看这张表自己怎么排，不借别的表的。"""
+    return [] if frame is None else [[i for i, c in enumerate(b.mgr_locs) if frame.columns[c] in job.get("blank", ())] for b in frame._mgr.blocks]
 
 
 def _hide(values, own, at):

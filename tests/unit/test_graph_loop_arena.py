@@ -162,7 +162,7 @@ def test_rival_rooms_hold_no_exam_rows_and_start_from_a_working_program(daily, t
     (folder / "tasks.json").write_text(json.dumps(book, ensure_ascii=False), encoding="utf-8")
     rival_openevolve.prepare(folder, tmp_path / "rooms", 3)
     out = tmp_path / "rooms/d"
-    text = "".join(p.read_text(encoding="utf-8") for p in out.rglob("*") if p.is_file())
+    text = "".join(p.read_text(encoding="utf-8", errors="ignore") for p in out.rglob("*") if p.is_file())  # 里面可能有 Python 自己存的编译缓存，不是文字
     assert "2024-02-19" not in text and "2024-02-18" in text  # 考题从 2 月 19 日开始
     assert not any(w in text for w in ("0.123", "4.56", "secret", "oracle_loss\"", "test_start\": \"2024"))
     assert len(pd.read_csv(out / "grader/dev.csv")) == 49 and "2024-02-05" in (out / "task.json").read_text(encoding="utf-8")

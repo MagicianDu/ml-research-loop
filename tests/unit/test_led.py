@@ -3195,9 +3195,10 @@ def test_the_new_way_of_testing_leads_to_the_version_picked(tmp_path, monkeypatc
         project.back(now["champion"], "continue", options=replace(short, led=led), wait=True)
         name = project.state["active"]
         assert project.state["branches"][name]["status"] == "完成"
-        (first,) = [n for n in of(project, "版本", name) if n["data"]["move"] == "继续"]
-        seen.append([project.graph.nodes[e["from"]]["step"] for e in project.graph.view()["edges"] if e["to"] == first["id"]])
-        later = [n for n in of(project, "版本", name) if n["id"] != first["id"]]
+        first = [n for n in of(project, "版本", name) if n["data"]["move"] == "继续"]  # 选的那一版要是几版合成的，就拆成几条路线接着改，每条都要连对
+        (links,) = {tuple(project.graph.nodes[e["from"]]["step"] for e in project.graph.view()["edges"] if e["to"] == n["id"]) for n in first}
+        seen.append(list(links))
+        later = [n for n in of(project, "版本", name) if n not in first]
         assert not any(e["from"] in {w["id"] for w in ways(project, name)} for e in project.graph.view()["edges"] if e["to"] in {n["id"] for n in later} and project.graph.nodes[e["to"]]["parents"])
     assert seen == [["版本"], ["版本", "测试办法"]]
 
@@ -3809,7 +3810,7 @@ def test_nothing_from_later_is_ever_sent(waits, layers):
     p = soon(slow=("记下的字", "还剩几天")) if waits else number(target="还剩几天", keys=("设备",), late=("读数", "当天坏了", "记下的字", "未来10天会不会坏"))
     judge = Judge(table, replace(p, late=tuple(dict.fromkeys((*p.late, *p.slow)))), layers=layers)
     board = judge.dev
-    assert (board.frame["记下的字"].dtype == object) == (layers == 3)
+    assert (board.frame["记下的字"].dtype == object) == (layers == 3 or pd.Series(["字"]).dtype == object)  # pandas 3 以前，文字列本来就不单独存
     words, left, days = board.frame["记下的字"], board.frame["还剩几天"].to_numpy(float), board.stamps
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(newpart, "_spawn", lambda job, *_: (_ for _ in ()).throw(Caught(job)))
