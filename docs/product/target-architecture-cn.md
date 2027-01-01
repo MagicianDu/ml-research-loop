@@ -18,6 +18,14 @@ ML Research Loop 的目标是成为 Codex、Claude 等强模型客户端可调�
 
 ![ML Research Loop 新架构：MCP + Skills + Research Memory Layer](assets/ml-research-loop-architecture-memory-layer-cn.png)
 
+## 面向业务人员的入口
+
+上面的架构面向科研人员，由 Codex 或 Claude 做规划。另有一条面向业务人员的入口（`lib/graph_loop/`）：说一个问题、给一张表，Claude 通过对话把问题问清楚，再查数据、提候选方案、选第一代模型、一代一代改父代的代码；程序负责选父代、淘汰、打分和验收，最后交付可以直接用的结果。整个过程是一张可以回退的图。
+
+两者共用同一套版本账本（`lib/version_store.py`）和六类节点。这条入口装了 Claude Code 就由 Claude 主持每一步，没装也能只用现成算法跑完；不改动其他部分。设计见 `docs/superpowers/specs/2026-12-25-graph-loop-design.md`。
+
+试用功能“由 Claude 主持研究”默认不开：由 Claude 连续研究、自己查数据和改办法，程序只管打分和验收，并另留一份 Claude 单独做的版本作对照。还没有用真的 Claude 跑过。设计见 `docs/superpowers/specs/2026-12-30-model-led-research-design.md`。
+
 ## 非目标
 
 在没有独立证据前，项目不得把以下内容作为产品目标或宣传口径：
